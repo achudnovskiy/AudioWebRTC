@@ -79,7 +79,6 @@ def build_frameworks(build, work, slice_name):
             "enable_libaom=false",
             "rtc_include_dav1d_in_internal_decoder_factory=false",
             "rtc_libvpx_build_vp9=false",
-            "rtc_use_h265=false",
         ],
     )
     # The upstream packaging code derives its framework name from the prefix.

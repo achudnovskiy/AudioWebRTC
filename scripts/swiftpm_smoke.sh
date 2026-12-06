@@ -42,5 +42,7 @@ let peer = factory.peerConnection(with: configuration, constraints: constraints,
 precondition(peer.dataChannel(forLabel: "events", configuration: LKRTCDataChannelConfiguration()) != nil)
 peer.close()
 SOURCE
-    swift run --package-path "$consumer" Smoke
+    swift build --package-path "$consumer" --product Smoke
+    binary_dir="$(swift build --package-path "$consumer" --show-bin-path)"
+    DYLD_FRAMEWORK_PATH="$artifacts/$module.xcframework/macos-arm64" "$binary_dir/Smoke"
 done
