@@ -1,0 +1,110 @@
+--- a/sdk/BUILD.gn
++++ b/sdk/BUILD.gn
+@@ -695,12 +695,6 @@
+       visibility = [ "*" ]
+       allow_poison = [ "audio_codecs" ]  # TODO(bugs.webrtc.org/8396): Remove.
+       sources = []
+-      if (is_ios && (target_environment != "xrdevice" && target_environment != "xrsimulator")) {
+-        sources += [
+-          "objc/components/capturer/RTCFileVideoCapturer.h",
+-          "objc/components/capturer/RTCFileVideoCapturer.m",
+-        ]
+-      }
+       frameworks = [
+         "AVFoundation.framework",
+         "CoreVideo.framework",
+@@ -1494,7 +1488,6 @@
+           "objc/components/audio/RTCAudioDevice.h",
+           "objc/components/audio/RTCAudioSession.h",
+           "objc/components/audio/RTCAudioSessionConfiguration.h",
+-          "objc/components/capturer/RTCFileVideoCapturer.h",
+           "objc/components/network/RTCNetworkMonitor.h",
+           "objc/components/renderer/opengl/RTCEAGLVideoView.h",
+           "objc/components/renderer/opengl/RTCVideoViewShading.h",
+@@ -1734,10 +1727,6 @@
+           "objc/base/RTCVideoRenderer.h",
+           "objc/base/RTCAudioRenderer.h",
+           "objc/base/RTCYUVPlanarBuffer.h",
+-          "objc/components/capturer/RTCFileVideoCapturer.h",
+-          "objc/components/capturer/RTCDesktopCapturer.h",
+-          "objc/components/capturer/RTCDesktopSource.h",
+-          "objc/components/capturer/RTCDesktopMediaList.h",
+           "objc/components/renderer/metal/RTCMTLVideoView.h",
+           "objc/components/renderer/metal/RTCMTLNSVideoView.h",
+           "objc/components/renderer/opengl/RTCVideoViewShading.h",
+@@ -1785,7 +1774,6 @@
+           ":native_video",
+           ":peerconnectionfactory_base_objc",
+           ":videocapture_objc",
+-          ":desktopcapture_objc",
+           ":videocodec_objc",
+           ":videotoolbox_objc",
+         ]
+--- a/api/enable_media.cc
++++ b/api/enable_media.cc
+@@ -51,8 +51,7 @@
+         std::move(deps.audio_decoder_factory), std::move(deps.audio_mixer),
+         std::move(audio_processing), std::move(deps.audio_frame_processor));
+     auto video_engine = std::make_unique<WebRtcVideoEngine>(
+-        std::move(deps.video_encoder_factory),
+-        std::move(deps.video_decoder_factory), env.field_trials());
++        nullptr, nullptr, env.field_trials());
+     return std::make_unique<CompositeMediaEngine>(std::move(audio_engine),
+                                                   std::move(video_engine));
+   }
+--- a/pc/peer_connection.cc
++++ b/pc/peer_connection.cc
+@@ -860,6 +860,10 @@
+     return RTC_LOG_ERROR(RTCError(RTCErrorType::INVALID_PARAMETER)
+                          << "Track has invalid kind: " << track->kind());
+   }
++  if (track->kind() != MediaStreamTrackInterface::kAudioKind) {
++    return RTCError(RTCErrorType::UNSUPPORTED_OPERATION,
++                    "AudioWebRTC supports audio tracks only");
++  }
+   if (IsClosed()) {
+     return RTC_LOG_ERROR(RTCError(RTCErrorType::INVALID_STATE)
+                          << "PeerConnection is closed.");
+@@ -1015,8 +1019,10 @@
+     return RTC_LOG_ERROR(RTCError(RTCErrorType::UNSUPPORTED_OPERATION)
+                          << "Not configured for media");
+   }
+-  RTC_DCHECK(
+-      (media_type == MediaType::AUDIO || media_type == MediaType::VIDEO));
++  if (media_type != MediaType::AUDIO) {
++    return RTCError(RTCErrorType::UNSUPPORTED_OPERATION,
++                    "AudioWebRTC supports audio transceivers only");
++  }
+   if (track) {
+     RTC_DCHECK_EQ(media_type,
+                   (track->kind() == MediaStreamTrackInterface::kAudioKind
+--- a/pc/sdp_offer_answer.cc
++++ b/pc/sdp_offer_answer.cc
+@@ -3013,6 +3013,13 @@
+     return;
+   }
+ 
++  if (options.offer_to_receive_video > 0) {
++    pc_->message_handler()->PostCreateSessionDescriptionFailure(
++        observer.get(), RTCError(RTCErrorType::UNSUPPORTED_OPERATION,
++                                 "AudioWebRTC cannot offer video"));
++    return;
++  }
++
+   // Legacy handling for offer_to_receive_audio and offer_to_receive_video.
+   // Specified in WebRTC section 4.4.3.2 "Legacy configuration extensions".
+   if (IsUnifiedPlan()) {
+@@ -4136,6 +4143,13 @@
+   if (!sdesc || !sdesc->description()) {
+     return RTC_LOG_ERROR(RTCError(RTCErrorType::INVALID_PARAMETER)
+                          << kInvalidSdp);
++  }
++  for (const auto& content : sdesc->description()->contents()) {
++    if (content.media_description()->type() == MediaType::VIDEO &&
++        !content.rejected) {
++      return RTCError(RTCErrorType::UNSUPPORTED_OPERATION,
++                      "AudioWebRTC cannot negotiate video");
++    }
+   }
+ 
+   SdpType type = sdesc->GetType();

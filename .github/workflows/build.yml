@@ -1,0 +1,61 @@
+name: Build AudioWebRTC
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  slice:
+    name: Build ${{ matrix.slice }}
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        slice:
+          - iOS-arm64-device
+          - iOS-arm64-simulator
+          - macOS-arm64
+          - xrOS-arm64-device
+          - xrOS-arm64-simulator
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Select Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.0.app/Contents/Developer
+          xcodebuild -version
+      - name: Build and inspect both frameworks
+        env:
+          BUILD_SLICE: ${{ matrix.slice }}
+        run: python3 scripts/build_slice.py "$BUILD_SLICE" "$RUNNER_TEMP/build" "$RUNNER_TEMP/artifacts"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: slice-${{ matrix.slice }}
+          path: ${{ runner.temp }}/artifacts/${{ matrix.slice }}.tar
+          if-no-files-found: error
+          compression-level: 0
+
+  assemble:
+    name: Assemble and verify the XCFrameworks
+    needs: slice
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          path: ${{ runner.temp }}/slices
+          pattern: slice-*
+          merge-multiple: true
+      - name: Assemble the public binary packages
+        run: python3 scripts/assemble.py "$RUNNER_TEMP/slices" "$RUNNER_TEMP/release"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: AudioWebRTC-release-candidate
+          path: |
+            ${{ runner.temp }}/release/*.xcframework.zip
+            ${{ runner.temp }}/release/*.sha256
+          if-no-files-found: error
+          compression-level: 0

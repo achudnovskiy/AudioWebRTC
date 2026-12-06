@@ -1,0 +1,16 @@
+--- a/webrtc.gni
++++ b/webrtc.gni
+@@ -1056,6 +1056,13 @@
+   template("apple_framework_bundle_with_umbrella_header") {
+     forward_variables_from(invoker, [ "output_name" ])
+     this_target_name = target_name
++
++    # Reuse the framework's entire GN dependency graph for the static variant.
++    static_library("${this_target_name}_static") {
++      output_name = "AudioWebRTCStatic"
++      complete_static_lib = true
++      deps = invoker.deps
++    }
+     umbrella_header_path =
+         "$target_gen_dir/$output_name.framework/Headers/$output_name.h"
+     modulemap_path = "$target_gen_dir/Modules/module.modulemap"
