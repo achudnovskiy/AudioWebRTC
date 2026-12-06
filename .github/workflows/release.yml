@@ -1,0 +1,92 @@
+name: Publish AudioWebRTC
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Successful Build AudioWebRTC workflow run ID
+        type: string
+        required: true
+      version:
+        description: SwiftPM release version, for example 0.1.0
+        type: string
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: audiowebrtc-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: main
+      - name: Check release inputs and build result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.build_run }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          metadata="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN")"
+          jq -e '
+            .path == ".github/workflows/build.yml" and
+            .head_branch == "main" and
+            .event == "workflow_dispatch" and
+            .conclusion == "success"
+          ' <<< "$metadata" >/dev/null
+          build_revision="$(jq -r .head_sha <<< "$metadata")"
+          git fetch --no-tags --depth=1 origin "$build_revision"
+          git diff --exit-code "$build_revision" HEAD -- patches scripts/build_slice.py scripts/assemble.py
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run }}
+          name: AudioWebRTC-release-candidate
+          path: ${{ runner.temp }}/release
+      - name: Publish the verified binaries and Swift package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.build_run }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          python3 scripts/package_manifest.py . "$RUNNER_TEMP/release" --release "$VERSION"
+          swift package dump-package >/dev/null
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Package.swift
+          git diff --cached --check
+          if ! git diff --cached --quiet; then
+            git commit -m "Point SwiftPM to AudioWebRTC $VERSION"
+          fi
+          revision="$(git rev-parse HEAD)"
+
+          if [[ "$VERSION" == *-* ]]; then
+            prerelease=(--prerelease)
+          else
+            prerelease=()
+          fi
+          printf 'Static and dynamic builds for iOS, macOS, and visionOS.\n\nVerified by [the build workflow](https://github.com/%s/actions/runs/%s).\n' \
+            "$GITHUB_REPOSITORY" "$BUILD_RUN" > "$RUNNER_TEMP/release-notes.md"
+          assets=("$RUNNER_TEMP/release"/*.xcframework.zip "$RUNNER_TEMP/release"/*.sha256)
+          if existing="$(gh release view "$VERSION" --json isDraft 2>/dev/null)"; then
+            if ! jq -e '.isDraft' <<< "$existing" >/dev/null; then
+              echo "AudioWebRTC $VERSION already has a published release." >&2
+              exit 1
+            fi
+            gh release upload "$VERSION" "${assets[@]}" --clobber
+          else
+            gh release create "$VERSION" "${assets[@]}" --draft --target main \
+              --title "AudioWebRTC $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md" "${prerelease[@]}"
+          fi
+          git push origin HEAD:main
+          gh release edit "$VERSION" --target "$revision" --draft=false
