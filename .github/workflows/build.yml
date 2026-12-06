@@ -31,6 +31,7 @@ jobs:
           BUILD_SLICE: ${{ matrix.slice }}
         run: python3 scripts/build_slice.py "$BUILD_SLICE" "$RUNNER_TEMP/build" "$RUNNER_TEMP/artifacts"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
         with:
           name: slice-${{ matrix.slice }}
           path: ${{ runner.temp }}/artifacts/${{ matrix.slice }}.tar

@@ -208,8 +208,6 @@ def main():
     dynamic = directory / f"{DYNAMIC_MODULE}.framework"
     (archive,) = directory.rglob(f"lib{STATIC_MODULE}.a")
     static = make_static_framework(dynamic, archive, staged)
-    validate_framework(dynamic, DYNAMIC_MODULE, static=False)
-    validate_framework(static, STATIC_MODULE, static=True)
 
     bundle_target, archive_target = SLICES[args.slice]
     run(
@@ -223,6 +221,8 @@ def main():
         for path in (dynamic, static, directory / f"{DYNAMIC_MODULE}.dSYM", *staged.glob("*LICENSE*"),
                      staged / "WebRTC-NOTICE", staged / "WebRTC-PATENTS"):
             bundle.add(path, arcname=f"{args.slice}/{path.name}")
+    validate_framework(dynamic, DYNAMIC_MODULE, static=False)
+    validate_framework(static, STATIC_MODULE, static=True)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 --- a/webrtc.gni
 +++ b/webrtc.gni
-@@ -1056,6 +1056,14 @@
+@@ -1056,6 +1056,15 @@
    template("apple_framework_bundle_with_umbrella_header") {
      forward_variables_from(invoker, [ "output_name" ])
      this_target_name = target_name
@@ -9,6 +9,7 @@
 +    static_library("${this_target_name}_static") {
 +      output_name = "AudioWebRTCStatic"
 +      complete_static_lib = true
++      configs -= [ "//build/config/compiler:thin_archive" ]
 +      # Include Chromium's C++ runtime, as the shared library target does.
 +      deps = invoker.deps + [ "//build/config:shared_library_deps" ]
 +    }
