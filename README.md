@@ -2,14 +2,14 @@
 
 Native WebRTC for two-way audio and data channels on Apple platforms, with video disabled.
 
-AudioWebRTC is in development. The first Swift package release will provide static and dynamic XCFrameworks for iOS, macOS, and visionOS. The repository will publish the build recipe, checksums, and upstream notices with each release.
+AudioWebRTC targets iOS, macOS, and visionOS. The [GitHub releases](https://github.com/achudnovskiy/AudioWebRTC/releases) host the XCFrameworks and SwiftPM checksums. Each XCFramework contains the upstream notices.
 
 | Product | Linkage |
 | --- | --- |
 | `AudioWebRTCStatic` | Static |
 | `AudioWebRTCDynamic` | Dynamic |
 
-Use one linkage per app. The target platforms are iPhone and iPad devices and Apple silicon simulators, Apple silicon Macs, and visionOS devices and simulators.
+Add this repository as a package dependency in Xcode or SwiftPM. Select and import one product per app. The target platforms are iPhone and iPad devices and Apple silicon simulators, Apple silicon Macs, and visionOS devices and simulators.
 
 AudioWebRTC builds on [WebRTC](https://webrtc.googlesource.com/src/) and the [webrtc-sdk Apple build recipe](https://github.com/webrtc-sdk/webrtc-build).
 

@@ -46,7 +46,7 @@ jobs:
           ' <<< "$metadata" >/dev/null
           build_revision="$(jq -r .head_sha <<< "$metadata")"
           git fetch --no-tags --depth=1 origin "$build_revision"
-          git diff --exit-code "$build_revision" HEAD -- patches scripts/build_slice.py scripts/assemble.py
+          git diff --exit-code "$build_revision" HEAD -- .github/workflows/build.yml patches scripts
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
