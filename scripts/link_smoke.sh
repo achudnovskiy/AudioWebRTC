@@ -20,7 +20,7 @@ for linkage in Dynamic Static; do
         xcrun --sdk "$sdk" clang -target "$target" -isysroot "$sdk_root" \
             -fobjc-arc -fmodules -fmodules-cache-path="$temporary/modules" \
             -DAUDIO_WEBRTC_STATIC="$static_flag" -F"$library_dir" -framework Foundation \
-            -framework "$module" -Wl,-rpath,"$library_dir" "$script_dir/smoke.m" -o "$executable"
+            -framework "$module" -Wl,-ObjC,-rpath,"$library_dir" "$script_dir/smoke.m" -o "$executable"
         if xcrun nm -u "$executable" | grep -E 'AVCapture|CMIOCapture|SCStream'; then
             echo "Unexpected capture reference in $module for $slice" >&2
             exit 1

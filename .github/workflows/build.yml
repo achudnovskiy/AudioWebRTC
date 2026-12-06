@@ -2,12 +2,18 @@ name: Build AudioWebRTC
 
 on:
   workflow_dispatch:
+    inputs:
+      reuse_slices_from:
+        description: Optional run ID with the five previously verified slices
+        type: string
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
   slice:
+    if: inputs.reuse_slices_from == ''
     name: Build ${{ matrix.slice }}
     runs-on: macos-26
     timeout-minutes: 90
@@ -41,12 +47,43 @@ jobs:
   assemble:
     name: Assemble and verify the XCFrameworks
     needs: slice
+    if: ${{ !cancelled() && (needs.slice.result == 'success' || (needs.slice.result == 'skipped' && inputs.reuse_slices_from != '')) }}
     runs-on: macos-26
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: inputs.reuse_slices_from == ''
         with:
+          path: ${{ runner.temp }}/slices
+          pattern: slice-*
+          merge-multiple: true
+      - name: Check the source build inputs
+        if: inputs.reuse_slices_from != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.reuse_slices_from }}
+        run: |
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
+          metadata="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN")"
+          jq -e '
+            .path == ".github/workflows/build.yml" and
+            .head_branch == "main" and
+            .event == "workflow_dispatch" and
+            .status == "completed"
+          ' <<< "$metadata" >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs" --jq '
+            [.jobs[] | select(.name | startswith("Build "))]
+            | (length == 5) and all(.conclusion == "success")
+          ' | grep -Fx true
+          revision="$(jq -r .head_sha <<< "$metadata")"
+          git fetch --no-tags --depth=1 origin "$revision"
+          git diff --exit-code "$revision" HEAD -- patches scripts/build_slice.py
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: inputs.reuse_slices_from != ''
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.reuse_slices_from }}
           path: ${{ runner.temp }}/slices
           pattern: slice-*
           merge-multiple: true

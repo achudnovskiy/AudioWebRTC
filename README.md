@@ -11,6 +11,8 @@ AudioWebRTC targets iOS, macOS, and visionOS. The [GitHub releases](https://gith
 
 Add this repository as a package dependency in Xcode or SwiftPM. Select and import one product per app. The target platforms are iPhone and iPad devices and Apple silicon simulators, Apple silicon Macs, and visionOS devices and simulators.
 
+For `AudioWebRTCStatic`, add `-ObjC` to the final app target’s **Other Linker Flags** in Xcode. For a SwiftPM executable, build with `swift build -Xlinker -ObjC`. This loads the Objective-C categories that WebRTC uses.
+
 AudioWebRTC builds on [WebRTC](https://webrtc.googlesource.com/src/) and the [webrtc-sdk Apple build recipe](https://github.com/webrtc-sdk/webrtc-build).
 
 ## AI assistance
