@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import tempfile
 
+from static_archive import make_member_names_unique
+
 
 SLICES = ("iOS-arm64-device", "iOS-arm64-simulator", "macOS-arm64",
           "xrOS-arm64-device", "xrOS-arm64-simulator")
@@ -31,12 +33,15 @@ def assemble(slices, output, module, dynamic):
     notices = framework / "Notices"
     for name in SLICES:
         path = slices / name
-        command += ["-framework", path / f"{module}.framework"]
+        slice_framework = path / f"{module}.framework"
+        command += ["-framework", slice_framework]
         if dynamic:
             dsym = path / f"{module}.dSYM"
             renamed_dsym = path / f"{module}.framework.dSYM"
             dsym.rename(renamed_dsym)
             command += ["-debug-symbols", renamed_dsym]
+        else:
+            make_member_names_unique((slice_framework / module).resolve(strict=True))
     run(*command, "-output", framework)
 
     info = plistlib.loads((framework / "Info.plist").read_bytes())
@@ -74,7 +79,7 @@ def main():
             (archive,) = args.archives.rglob(f"{name}.tar")
             shutil.unpack_archive(archive, slices, filter="data")
         assemble(slices, output, "AudioWebRTCDynamic", dynamic=True)
-        assemble(slices, output, "AudioWebRTCStatic", dynamic=False)
+        assemble(slices, output, "AudioWebRTC", dynamic=False)
 
 
 if __name__ == "__main__":

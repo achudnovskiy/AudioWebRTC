@@ -25,7 +25,7 @@ SLICES = {
 }
 
 UPSTREAM_MODULE = "LiveKitWebRTC"
-STATIC_MODULE = "AudioWebRTCStatic"
+STATIC_MODULE = "AudioWebRTC"
 DYNAMIC_MODULE = "AudioWebRTCDynamic"
 
 

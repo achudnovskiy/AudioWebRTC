@@ -1,5 +1,5 @@
 #if AUDIO_WEBRTC_STATIC
-@import AudioWebRTCStatic;
+@import AudioWebRTC;
 #else
 @import AudioWebRTCDynamic;
 #endif
