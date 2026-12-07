@@ -7,7 +7,7 @@ import re
 import subprocess
 
 
-PRODUCTS = ("AudioWebRTCStatic", "AudioWebRTCDynamic")
+PRODUCTS = ("AudioWebRTC", "AudioWebRTCDynamic")
 RELEASES = "https://github.com/achudnovskiy/AudioWebRTC/releases/download"
 
 

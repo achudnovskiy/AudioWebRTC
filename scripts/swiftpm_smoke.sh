@@ -11,9 +11,8 @@ mkdir "$package"
 ln -s "$artifacts" "$package/Artifacts"
 python3 "$script_dir/package_manifest.py" "$package" "$artifacts"
 
-for linkage in Dynamic Static; do
-    consumer="$temporary/$linkage"
-    module="AudioWebRTC$linkage"
+for module in AudioWebRTCDynamic AudioWebRTC; do
+    consumer="$temporary/Consumer-$module"
     mkdir -p "$consumer/Sources/Smoke"
     cat > "$consumer/Package.swift" <<MANIFEST
 // swift-tools-version: 6.2
@@ -42,7 +41,7 @@ let peer = factory.peerConnection(with: configuration, constraints: constraints,
 precondition(peer.dataChannel(forLabel: "events", configuration: LKRTCDataChannelConfiguration()) != nil)
 peer.close()
 SOURCE
-    if [[ "$linkage" == Static ]]; then
+    if [[ "$module" == AudioWebRTC ]]; then
         swift build --package-path "$consumer" --product Smoke -Xlinker -ObjC
     else
         swift build --package-path "$consumer" --product Smoke
