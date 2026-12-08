@@ -4,6 +4,7 @@
 import argparse
 from pathlib import Path
 import re
+import shutil
 import subprocess
 
 
@@ -43,9 +44,12 @@ def main():
     package = options.package_directory
     if options.release is None and (package / "Artifacts").resolve() != options.artifacts.resolve():
         parser.error("local frameworks must be available in the package's Artifacts directory")
-    products = ",\n".join(
-        f'        .library(name: "{name}", targets: ["{name}"])' for name in PRODUCTS
-    )
+    resources = Path("Sources/AudioWebRTCResources")
+    source = Path(__file__).resolve().parents[1] / resources
+    destination = package / resources
+    if source != destination.resolve():
+        shutil.copytree(source, destination, dirs_exist_ok=True)
+
     targets = ",\n".join(binary_target(name, options.artifacts, options.release) for name in PRODUCTS)
     manifest = f'''// swift-tools-version: 6.2
 
@@ -55,10 +59,12 @@ let package = Package(
     name: "AudioWebRTC",
     platforms: [.iOS(.v26), .macOS(.v26), .visionOS(.v26)],
     products: [
-{products}
+        .library(name: "AudioWebRTC", targets: ["AudioWebRTC", "AudioWebRTCResources"]),
+        .library(name: "AudioWebRTCDynamic", targets: ["AudioWebRTCDynamic"])
     ],
     targets: [
-{targets}
+{targets},
+        .target(name: "AudioWebRTCResources", resources: [.copy("PrivacyInfo.xcprivacy")])
     ]
 )
 '''

@@ -2,12 +2,14 @@
 """Assemble the full platform matrix into checksummed SwiftPM artifacts."""
 
 import argparse
+import filecmp
 from pathlib import Path
 import plistlib
 import shutil
 import subprocess
 import tempfile
 
+from build_slice import framework_root
 from static_archive import make_member_names_unique
 
 
@@ -27,6 +29,32 @@ def run(*args, cwd=None):
     subprocess.run(args, cwd=cwd, check=True)
 
 
+def static_library_inputs(framework, staging, module):
+    root = framework_root(framework)
+    manifest = root / ("Resources/PrivacyInfo.xcprivacy" if root != framework else "PrivacyInfo.xcprivacy")
+    package_manifest = Path(__file__).resolve().parents[1] / "Sources/AudioWebRTCResources/PrivacyInfo.xcprivacy"
+    if not filecmp.cmp(manifest, package_manifest, shallow=False):
+        raise RuntimeError(f"{manifest} differs from the SwiftPM privacy manifest")
+
+    headers = staging / "Headers"
+    # Keep the public <AudioWebRTC/...> includes in the non-framework layout.
+    shutil.copytree(root / "Headers", headers / module)
+    module_map = (root / "Modules/module.modulemap").read_text()
+    framework_declaration = f"framework module {module} {{"
+    umbrella = f'umbrella header "{module}.h"'
+    if framework_declaration not in module_map or umbrella not in module_map:
+        raise RuntimeError(f"Unexpected module map in {framework}")
+    (headers / "module.modulemap").write_text(
+        module_map.replace(framework_declaration, f"module {module} {{", 1)
+        .replace(umbrella, f'umbrella header "{module}/{module}.h"', 1)
+    )
+
+    archive = staging / f"lib{module}.a"
+    (root / module).rename(archive)
+    make_member_names_unique(archive)
+    return ["-library", archive, "-headers", headers]
+
+
 def assemble(slices, output, module, dynamic):
     framework = output / f"{module}.xcframework"
     command = ["xcodebuild", "-create-xcframework"]
@@ -34,14 +62,13 @@ def assemble(slices, output, module, dynamic):
     for name in SLICES:
         path = slices / name
         slice_framework = path / f"{module}.framework"
-        command += ["-framework", slice_framework]
         if dynamic:
             dsym = path / f"{module}.dSYM"
             renamed_dsym = path / f"{module}.framework.dSYM"
             dsym.rename(renamed_dsym)
-            command += ["-debug-symbols", renamed_dsym]
+            command += ["-framework", slice_framework, "-debug-symbols", renamed_dsym]
         else:
-            make_member_names_unique((slice_framework / module).resolve(strict=True))
+            command += static_library_inputs(slice_framework, path, module)
     run(*command, "-output", framework)
 
     info = plistlib.loads((framework / "Info.plist").read_bytes())

@@ -91,7 +91,7 @@ jobs:
         run: python3 scripts/assemble.py "$RUNNER_TEMP/slices" "$RUNNER_TEMP/release"
       - name: Link both products for all five destinations
         run: bash scripts/link_smoke.sh "$RUNNER_TEMP/release"
-      - name: Build and run a SwiftPM consumer for each product
+      - name: Test the macOS SwiftPM consumers and archive the static iOS app
         run: bash scripts/swiftpm_smoke.sh "$RUNNER_TEMP/release"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

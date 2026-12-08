@@ -13,6 +13,8 @@ Add this repository as a package dependency in Xcode or SwiftPM. Select and impo
 
 For the static `AudioWebRTC` product, add `-ObjC` to the final app target’s **Other Linker Flags** in Xcode. For a SwiftPM executable, build with `swift build -Xlinker -ObjC`. This loads the Objective-C categories that WebRTC uses.
 
+For releases that package `libAudioWebRTC.a` in the XCFramework, SwiftPM adds the SDK privacy manifest to your app in a resource bundle.
+
 Version `0.1.0` uses `AudioWebRTCStatic` for the static product and import. When you update to a release with the new name, change both to `AudioWebRTC`.
 
 AudioWebRTC builds on [WebRTC](https://webrtc.googlesource.com/src/) and the [webrtc-sdk Apple build recipe](https://github.com/webrtc-sdk/webrtc-build).
