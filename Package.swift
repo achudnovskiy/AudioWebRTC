@@ -6,19 +6,20 @@ let package = Package(
     name: "AudioWebRTC",
     platforms: [.iOS(.v26), .macOS(.v26), .visionOS(.v26)],
     products: [
-        .library(name: "AudioWebRTC", targets: ["AudioWebRTC"]),
+        .library(name: "AudioWebRTC", targets: ["AudioWebRTC", "AudioWebRTCResources"]),
         .library(name: "AudioWebRTCDynamic", targets: ["AudioWebRTCDynamic"])
     ],
     targets: [
         .binaryTarget(
             name: "AudioWebRTC",
-            url: "https://github.com/achudnovskiy/AudioWebRTC/releases/download/0.2.1/AudioWebRTC.xcframework.zip",
-            checksum: "e862f232213d74673d4f92f5f42590ef1dcd325b0ff5cdec39cad4211fcd4a08"
+            url: "https://github.com/achudnovskiy/AudioWebRTC/releases/download/0.2.2/AudioWebRTC.xcframework.zip",
+            checksum: "60e6a35f22bebcd40729e2c9aa656c5b5899072b8afd2251b872d6addc37988c"
         ),
         .binaryTarget(
             name: "AudioWebRTCDynamic",
-            url: "https://github.com/achudnovskiy/AudioWebRTC/releases/download/0.2.1/AudioWebRTCDynamic.xcframework.zip",
-            checksum: "37d707307e829b383eb0f3402ec81e30005b0b75870b9ea0876a5868264ff8eb"
-        )
+            url: "https://github.com/achudnovskiy/AudioWebRTC/releases/download/0.2.2/AudioWebRTCDynamic.xcframework.zip",
+            checksum: "5527de0ab26ef28fa23dc68da8248b7e0e16c75fdc3d1549e94df5bd1423691a"
+        ),
+        .target(name: "AudioWebRTCResources", resources: [.copy("PrivacyInfo.xcprivacy")])
     ]
 )
