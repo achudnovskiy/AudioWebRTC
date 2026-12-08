@@ -12,13 +12,13 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "AudioWebRTC",
-            url: "https://github.com/achudnovskiy/AudioWebRTC/releases/download/0.2.0/AudioWebRTC.xcframework.zip",
-            checksum: "f3823f1fa3a461f821443252394c561503759f5de32096ce421e38a32dbc0752"
+            url: "https://github.com/achudnovskiy/AudioWebRTC/releases/download/0.2.1/AudioWebRTC.xcframework.zip",
+            checksum: "e862f232213d74673d4f92f5f42590ef1dcd325b0ff5cdec39cad4211fcd4a08"
         ),
         .binaryTarget(
             name: "AudioWebRTCDynamic",
-            url: "https://github.com/achudnovskiy/AudioWebRTC/releases/download/0.2.0/AudioWebRTCDynamic.xcframework.zip",
-            checksum: "020a1b4e2143b330acae8c54c3025014750d75f95281236e1b4f23a26a15117d"
+            url: "https://github.com/achudnovskiy/AudioWebRTC/releases/download/0.2.1/AudioWebRTCDynamic.xcframework.zip",
+            checksum: "37d707307e829b383eb0f3402ec81e30005b0b75870b9ea0876a5868264ff8eb"
         )
     ]
 )
