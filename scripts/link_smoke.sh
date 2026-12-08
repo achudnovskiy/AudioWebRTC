@@ -14,14 +14,20 @@ for module in AudioWebRTCDynamic AudioWebRTC; do
 
     while read -r sdk slice target; do
         library_dir="$artifacts/$module.xcframework/$slice"
+        includes=("-F$library_dir")
+        link=("-F$library_dir" -framework "$module")
+        if [[ "$static_flag" == 1 ]]; then
+            includes=("-I$library_dir/Headers")
+            link=("$library_dir/libAudioWebRTC.a")
+        fi
         sdk_root="$(xcrun --sdk "$sdk" --show-sdk-path)"
         executable="$temporary/$module-$slice"
         xcrun --sdk "$sdk" clang -target "$target" -isysroot "$sdk_root" \
             -g -fobjc-arc -fmodules -fmodules-cache-path="$temporary/modules" \
-            -DAUDIO_WEBRTC_STATIC="$static_flag" -F"$library_dir" \
+            -DAUDIO_WEBRTC_STATIC="$static_flag" "${includes[@]}" \
             -c "$script_dir/smoke.m" -o "$executable.o"
         xcrun --sdk "$sdk" clang -target "$target" -isysroot "$sdk_root" \
-            -F"$library_dir" -framework Foundation -framework "$module" \
+            -framework Foundation "${link[@]}" \
             -Wl,-ObjC,-rpath,"$library_dir" "$executable.o" -o "$executable"
         if [[ "$static_flag" == 1 ]]; then
             debug_log="$temporary/$slice.debug.log"
