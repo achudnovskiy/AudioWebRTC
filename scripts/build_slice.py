@@ -70,6 +70,7 @@ def build_frameworks(build, work, slice_name):
             "audio_framework_prefix.patch",
             "remove-camera-capture.patch",
             "audio-media-only.patch",
+            "ios-default-audio-session.patch",
             "static-framework.patch",
         ],
         extra_gn_args=[

@@ -1,0 +1,21 @@
+diff --git a/sdk/objc/components/audio/RTCAudioSessionConfiguration.m b/sdk/objc/components/audio/RTCAudioSessionConfiguration.m
+--- a/sdk/objc/components/audio/RTCAudioSessionConfiguration.m
++++ b/sdk/objc/components/audio/RTCAudioSessionConfiguration.m
+@@ -11,4 +11,6 @@
+ #import "RTCAudioSessionConfiguration.h"
+ #import "RTCAudioSession.h"
+-
++
++#import <TargetConditionals.h>
++
+ #import "helpers/RTCDispatcher.h"
+@@ -90,3 +92,9 @@
+ + (void)initialize {
+   gWebRTCConfiguration = [[self alloc] init];
++#if TARGET_OS_IOS
++  // A fresh iOS session uses SoloAmbient, which does not support audio input.
++  gWebRTCConfiguration.category = AVAudioSessionCategoryPlayAndRecord;
++  gWebRTCConfiguration.categoryOptions = AVAudioSessionCategoryOptionAllowBluetoothHFP;
++  gWebRTCConfiguration.mode = AVAudioSessionModeVoiceChat;
++#endif
+ }
