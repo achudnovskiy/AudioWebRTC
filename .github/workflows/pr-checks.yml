@@ -34,4 +34,4 @@ jobs:
         run: |
           xcodebuild -version
           plutil -lint Sources/AudioWebRTCResources/PrivacyInfo.xcprivacy
-          swift build
+          swift build --target AudioWebRTCResources
