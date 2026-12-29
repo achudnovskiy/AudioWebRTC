@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 
+import toolchain
 from build_slice import framework_root
 from static_archive import make_member_names_unique
 
@@ -105,6 +106,10 @@ def main():
         for name in SLICES:
             (archive,) = args.archives.rglob(f"{name}.tar")
             shutil.unpack_archive(archive, slices, filter="data")
+        tools = toolchain.current()
+        for name in SLICES:
+            toolchain.verify(slices / name, tools)
+        toolchain.record(output, tools)
         assemble(slices, output, "AudioWebRTCDynamic", dynamic=True)
         assemble(slices, output, "AudioWebRTC", dynamic=False)
 

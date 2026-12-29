@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tarfile
 
+import toolchain
+
 
 BUILD_REPOSITORY = "https://github.com/webrtc-sdk/webrtc-build.git"
 BUILD_REVISION = "0d1a5f8344c05bf0cf92efd313edcf3f4caf398c"
@@ -202,6 +204,7 @@ def main():
     work = args.build_directory.resolve()
     artifacts = args.artifact_directory.resolve()
     artifacts.mkdir(parents=True, exist_ok=True)
+    tools = toolchain.current()
     recipe = load_recipe(work, Path(__file__).resolve().parents[1] / "patches")
     directory, source = build_frameworks(recipe, work, args.slice)
     staged = artifacts / args.slice
@@ -219,7 +222,7 @@ def main():
     for name in ("LICENSE", "NOTICE", "PATENTS"):
         shutil.copyfile(source / name, staged / f"WebRTC-{name}")
     with tarfile.open(artifacts / f"{args.slice}.tar", "w") as bundle:
-        for path in (dynamic, static, directory / f"{DYNAMIC_MODULE}.dSYM", *staged.glob("*LICENSE*"),
+        for path in (toolchain.record(staged, tools), dynamic, static, directory / f"{DYNAMIC_MODULE}.dSYM", *staged.glob("*LICENSE*"),
                      staged / "WebRTC-NOTICE", staged / "WebRTC-PATENTS"):
             bundle.add(path, arcname=f"{args.slice}/{path.name}")
     validate_framework(dynamic, DYNAMIC_MODULE, static=False)
