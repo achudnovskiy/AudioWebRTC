@@ -11,6 +11,9 @@ permissions:
   actions: read
   contents: read
 
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.0.app/Contents/Developer
+
 jobs:
   slice:
     if: inputs.reuse_slices_from == ''
@@ -28,10 +31,8 @@ jobs:
           - xrOS-arm64-simulator
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-      - name: Select Xcode
-        run: |
-          sudo xcode-select --switch /Applications/Xcode_26.0.app/Contents/Developer
-          xcodebuild -version
+      - name: Record the build toolchain
+        run: xcodebuild -version
       - name: Build and inspect both frameworks
         env:
           BUILD_SLICE: ${{ matrix.slice }}
@@ -78,7 +79,7 @@ jobs:
           ' | grep -Fx true
           revision="$(jq -r .head_sha <<< "$metadata")"
           git fetch --no-tags --depth=1 origin "$revision"
-          git diff --exit-code "$revision" HEAD -- patches scripts/build_slice.py
+          git diff --exit-code "$revision" HEAD -- patches scripts/build_slice.py scripts/toolchain.py
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         if: inputs.reuse_slices_from != ''
         with:
@@ -87,6 +88,10 @@ jobs:
           path: ${{ runner.temp }}/slices
           pattern: slice-*
           merge-multiple: true
+      - name: Record the assembly toolchain
+        run: xcodebuild -version
+      - name: Test slice compatibility checks
+        run: python3 scripts/test_toolchain.py
       - name: Assemble the public binary packages
         run: python3 scripts/assemble.py "$RUNNER_TEMP/slices" "$RUNNER_TEMP/release"
       - name: Link both products for all five destinations
@@ -99,5 +104,6 @@ jobs:
           path: |
             ${{ runner.temp }}/release/*.xcframework.zip
             ${{ runner.temp }}/release/*.sha256
+            ${{ runner.temp }}/release/toolchain.json
           if-no-files-found: error
           compression-level: 0
