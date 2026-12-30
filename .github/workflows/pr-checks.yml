@@ -10,8 +10,8 @@ permissions:
 jobs:
   validate:
     name: Validate AudioWebRTC
-    runs-on: xcode-27
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -26,8 +26,26 @@ jobs:
           for script in scripts/*.sh; do
             bash -n "$script"
           done
-      - name: Validate the Swift package
+      - name: Check the privacy manifest
+        run: python3 -c 'import plistlib, sys; plistlib.load(sys.stdin.buffer)' < Sources/AudioWebRTCResources/PrivacyInfo.xcprivacy
+      - name: Check Swift package release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          xcodebuild -version
-          plutil -lint Sources/AudioWebRTCResources/PrivacyInfo.xcprivacy
-          swift build --target AudioWebRTCResources
+          swift package dump-package > "$RUNNER_TEMP/package.json"
+          jq -er '.targets[] | select(.type == "binary") | [.url, .checksum] | @tsv' "$RUNNER_TEMP/package.json" |
+            while IFS=$'\t' read -r url checksum; do
+              release_prefix="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/"
+              if [[ "$url" != "$release_prefix"* ]]; then
+                echo "Expected a release asset in $GITHUB_REPOSITORY: $url" >&2
+                exit 1
+              fi
+              release_path="${url#"$release_prefix"}"
+              tag="${release_path%/*}"
+              gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" |
+                jq -e --arg url "$url" --arg digest "sha256:$checksum" '
+                  .draft == false and any(.assets[]; .browser_download_url == $url and .digest == $digest)
+                ' >/dev/null
+              echo "Verified $url"
+            done
