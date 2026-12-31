@@ -88,5 +88,12 @@ jobs:
             gh release create "$VERSION" "${assets[@]}" --draft --target main \
               --title "AudioWebRTC $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md" "${prerelease[@]}"
           fi
-          git push origin HEAD:main
+          if [[ "$revision" != "$(git rev-parse origin/main)" ]]; then
+            release_branch="release/audiowebrtc-$VERSION-${revision:0:12}"
+            git push origin "HEAD:refs/heads/$release_branch"
+          fi
           gh release edit "$VERSION" --target "$revision" --draft=false
+          if [[ -n "${release_branch:-}" ]]; then
+            printf '[Open a PR for the SwiftPM manifest](%s/%s/compare/main...%s?expand=1)\n' \
+              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$release_branch" >> "$GITHUB_STEP_SUMMARY"
+          fi
